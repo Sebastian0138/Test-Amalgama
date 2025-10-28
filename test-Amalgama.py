@@ -1,22 +1,14 @@
 startGold = 1000
 from enum import Enum
-def remover_tropas_fuertes(ejercito, cantidad):
-    todas = ejercito.piqueteros + ejercito.arqueros + ejercito.caballeros
-    todas.sort(key=lambda t: t.strength, reverse=True)
-    eliminadas = todas[:cantidad]
-    for tropa in eliminadas:
-        if isinstance(tropa, Piquetero) and tropa in ejercito.piqueteros:
-            ejercito.piqueteros.remove(tropa)
-        elif isinstance(tropa, Arquero) and tropa in ejercito.arqueros:
-            ejercito.arqueros.remove(tropa)
-        elif isinstance(tropa, Caballero) and tropa in ejercito.caballeros:
-            ejercito.caballeros.remove(tropa)
 
+
+##cada clase de tropa tiene su fuerza inicial y años iniciales seateados en la clase
 class Piquetero:
     def __init__(self, strength=5, years=18):
         self.strength = strength
         self.years = years
-
+    def entrenar(self):
+        self.strength += 3
     def __repr__(self):
         return f"Piquetero(strength={self.strength}, years={self.years})"
 
@@ -25,7 +17,8 @@ class Arquero:
     def __init__(self, strength=10, years=22):
         self.strength = strength
         self.years = years
-
+    def entrenar(self):
+        self.strength += 7
     def __repr__(self):
         return f"Arquero(strength={self.strength}, years={self.years})"
 
@@ -34,38 +27,59 @@ class Caballero:
     def __init__(self, strength=20, years=30):
         self.strength = strength
         self.years = years
-
+    def entrenar(self):
+        self.strength += 10
     def __repr__(self):
         return f"Caballero(strength={self.strength}, years={self.years})"
-
-
+    
 
 class Ejercito:
-    def __init__(self, tipo):
-        
-        if isinstance(tipo, Chinos):
-            self.piqueteros = [Piquetero() for _ in range(2)]
-            self.arqueros = [Arquero() for _ in range(25)]
-            self.caballeros = [Caballero() for _ in range(2)]
-        elif isinstance(tipo, Ingleses):
-            self.piqueteros = [Piquetero() for _ in range(10)]
-            self.arqueros = [Arquero() for _ in range(10)]
-            self.caballeros = [Caballero() for _ in range(10)]
-        elif isinstance(tipo, Bizantinos):
-            self.piqueteros = [Piquetero() for _ in range(5)]
-            self.arqueros = [Arquero() for _ in range(8)]
-            self.caballeros = [Caballero() for _ in range(15)]
-        self.gold = startGold
-        self.historial = [] 
+    def __init__(self, civilizacion):
+        tropas = civilizacion.crear_tropas() ##llamo a la clase civilizacion para crear las tropas seteadas x cada civ
+        self.piqueteros = tropas["piqueteros"] ##llama por el diccionario clave valor
+        self.arqueros = tropas["arqueros"]
+        self.caballeros = tropas["caballeros"]
+        self.gold = startGold ##oro inicial
+        self.historial = [] #historial inicial
 
+
+    def remover_tropas_fuertes(self, cantidad): ##mas simple agrego la funcion al ejercito y remuevo sin tener que mandarlo como tal como funcion separada
+        todas = self.piqueteros + self.arqueros + self.caballeros
+        todas.sort(key=lambda t: t.strength, reverse=True)
+        eliminadas = todas[:cantidad]
+        for tropa in eliminadas:
+            if tropa in self.piqueteros:
+                self.piqueteros.remove(tropa)
+            elif tropa in self.arqueros:
+                self.arqueros.remove(tropa)
+            elif tropa in self.caballeros:
+                self.caballeros.remove(tropa)
+
+
+##seteo las civ para en el futuro solo tener que agregar la nueva civ y agregarla al enum
 class Chinos:
-    pass  
+    def crear_tropas(self):
+        return {
+            "piqueteros": [Piquetero() for _ in range(2)],
+            "arqueros": [Arquero() for _ in range(25)],
+            "caballeros": [Caballero() for _ in range(2)]
+        }
 
 class Ingleses:
-    pass
+    def crear_tropas(self):
+        return {
+            "piqueteros": [Piquetero() for _ in range(10)],
+            "arqueros": [Arquero() for _ in range(10)],
+            "caballeros": [Caballero() for _ in range(10)]
+        }
 
 class Bizantinos:
-    pass
+    def crear_tropas(self):
+        return {
+            "piqueteros": [Piquetero() for _ in range(5)],
+            "arqueros": [Arquero() for _ in range(8)],
+            "caballeros": [Caballero() for _ in range(15)]
+        }
 
 
 class Civilizations(Enum):
@@ -73,12 +87,11 @@ class Civilizations(Enum):
     INGLESES = 2
     BIZANTINOS = 3
 
-
+##creo al jugador el objeto que contiene todo
 class Player:
-    def __init__(self, civilization, num_ejercitos):
-        self.civilization = civilization
-        self.ejercitos = [Ejercito(civilization) for _ in range(num_ejercitos)]
-
+    def __init__(self, civilizacion, num_ejercitos):
+        self.civilizacion = civilizacion
+        self.ejercitos = [Ejercito(civilizacion) for _ in range(num_ejercitos)]
 
 def main():
     print("Ingrese 1 para Chinos")
@@ -106,7 +119,7 @@ def main():
         number = int(input("Ingrese el jugador que va a operar :"))
         player = players[number - 1]
 
-        operation = int(input("Ingrese 1 para ver unidades, 2 para ver oro , 3 para atacar, 4 ver todos los imperios (ejercitos y jugadores), 5 para transformar tropas, 6 entrenar tropas, 7 ver años de una tropa , 8 ver registro de batallas , 0 para salir:  "))
+        operation = int(input("Ingrese 1 para ver unidades, 2 para ver oro , 3 para atacar, 4 ver todos los imperios (ejercitos y jugadores), 5 para transformar tropas, 6 entrenar tropas, 7 ver años de una tropa , 8 ver registro de batallas , 9 para ver estadisticas de cada tropa, 0 para salir:  "))
         if operation == 1:
             for idx, ejercito in enumerate(player.ejercitos):
                 print(f"Ejercito {idx + 1}:")
@@ -143,28 +156,31 @@ def main():
 
             if attack_strength > defense_strength:
                 attacker.gold += 100
-                remover_tropas_fuertes(defender, 2)
-
+                defender.gold -= 100
+                defender.remover_tropas_fuertes(2)
                 battleLogs = f"Jugador {number} atacó al Jugador {target} y ganó. fuerza de ataque: {attack_strength}, fuerza de defensa: {defense_strength}."    
-                ejercito_atacante.historial.append(battleLogs)
-                ejercito_defensor.historial.append(battleLogs)
+                defender.historial.append(battleLogs)
+                attacker.historial.append(battleLogs)
                 print(f"Jugador {number} ha ganado y robó 100 de oro al Jugador {target}.")
             elif attack_strength < defense_strength:
                 print(f"Jugador {number} ha perdido el ataque contra el Jugador {target}.")
 
-
+                attacker.gold -= 100
+                defender.gold += 100
                 
-                remover_tropas_fuertes(attacker, 2)
+                attacker.remover_tropas_fuertes(2)
                 battleLogs = f"Jugador {target} defendio al Jugador {number} y ganó. fuerza de ataque: {attack_strength}, fuerza de defensa: {defense_strength}."    
-                ejercito_atacante.historial.append(battleLogs)
-                ejercito_defensor.historial.append(battleLogs)    
+                attacker.historial.append(battleLogs)
+                defender.historial.append(battleLogs)    
             elif attack_strength == defense_strength:
-                
-                remover_tropas_fuertes(attacker, 1)
-                remover_tropas_fuertes(defender, 1) #le quito un tropa a cada uno la mas fuertre de ese ejercito
+
+                attacker.gold -= 100
+                defender.gold -= 100
+                defender.remover_tropas_fuertes(1)
+                attacker.remover_tropas_fuertes(1) #le quito un tropa a cada uno la mas fuertre de ese ejercito
                 battleLogs = f"Jugador {number} atacó al Jugador {target} y empataron. fuerza de ataque: {attack_strength}, fuerza de defensa: {defense_strength}."
-                ejercito_atacante.historial.append(battleLogs)
-                ejercito_defensor.historial.append(battleLogs)      
+                attacker.historial.append(battleLogs)
+                defender.historial.append(battleLogs)      
 
         elif operation == 4:
             for id, ejr in enumerate(players):
@@ -231,6 +247,15 @@ def main():
             print("Registro de batallas:")
             for log in ejercito.historial:
                 print(log)
+        elif operation == 9:
+            for idx, ejercito in enumerate(player.ejercitos):
+                print(f"Ejercito {idx + 1}:")
+                for t in ejercito.piqueteros:
+                    print(f"  Piquetero - Fuerza: {t.strength}, Años: {t.years}")
+                for t in ejercito.arqueros:
+                    print(f"  Arquero - Fuerza: {t.strength}, Años: {t.years}")
+                for t in ejercito.caballeros:
+                    print(f"  Caballero - Fuerza: {t.strength}, Años: {t.years}")
         elif operation == 0:
             print("Juego finalizado.")
             break        
